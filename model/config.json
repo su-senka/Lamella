@@ -1,0 +1,27 @@
+{
+    "macroscopic_strain": 0.2,
+    "orientation_sample_path": "./params/ori",
+    "tessellation_path": "./params/tessellation",
+    "inner_cells_path": "./params/inner_cells",
+    "target_path": "./result",
+    "param_path": "./params",
+    "neighbor_matrix_path": "./params/M",
+    "max_lamellae_per_cell": 3,
+    "min_distance_from_endpoints": 0.025,
+    "min_distance_among_lamellae": 0.1,
+    "min_lamella_width": 0.05,
+    "max_lamella_width": 0.5,
+    "growth_rates": [
+        1.0,
+        1.2,
+        1.2,
+        1.0,
+        1.0
+    ],
+    "kappa": 0,
+    "us": [0, 0, 1],
+    "vs": [1, 1, 1],
+    "use_moving_average": true,
+    "use_simul_annealing": false
+}
+

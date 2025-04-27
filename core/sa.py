@@ -75,7 +75,6 @@ def simulated_annealing(cell: classes.Cell, tol, N: int, M: int, D: int, L: int,
 def initialize_state(cell):
     # Generate the number of lamellae
     m = solver.generate_num_of_lamellae(cell, 3, poisson_strategy)
-    print(m)
 
     # Basic parameters of a cell
     xi, eta1, gamma = cell.min_distance_from_endpoints, cell.min_lamellae_width, cell.min_distance_among_lamellae
