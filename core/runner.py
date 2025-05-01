@@ -30,8 +30,9 @@ import core.classes as classes
 import core.solver as solver
 import core.tools as tools
 import core.sa as sa
-from core.const import (FERET_PARTITION_NUMBER, MAX_ITERATION, TOLERANCE, FIXED_LAMELLAR_NUMBER)
 
+# Constants
+from core.const import (FERET_PARTITION_NUMBER, MAX_ITERATION, TOLERANCE, FIXED_LAMELLAR_NUMBER)
 
 def import_tessellation(tessellation_path,inner_cells_path):
     """
@@ -108,6 +109,7 @@ def compute_twinning_parameters(macroscopic_strain, orientation_sample, strain, 
 
     return lamella_orientations, df['Twin volume fraction'].tolist(), df[['n_x', 'n_y', 'n_z']].values.tolist(), df[
         'Schmid factor'].tolist(),df[['twinning_strain_xx','twinning_strain_yy','twinning_strain_zz','twinning_strain_xy','twinning_strain_yz','twinning_strain_zx']].values.tolist()
+
 
 
 def save_twinning_data(df, data_directory):
@@ -260,9 +262,16 @@ def perform_twinning(cells, max_lamellae_per_cell, use_simul_annealing, logger=N
     max_feret = np.max(np.array([cell.volume_fraction for cell in cells]))
 
     # Perform the twinning operation for cells with a propensity greater than their threshold
+    if use_simul_annealing:
+        print('Using simulated annealing/',end='')
+    else:
+        print('Dynamic placement/',end='')
     for cid,cell in enumerate(cells):
+        #print(f'{cell.cid}, is inner:{cell.is_inner}')
         if cell.is_inner and cell.twinning_propensity > cell.twinning_threshold:
             # Grow lamellae for inner cells with sufficient twinning propensity
+            #print(max_lamellae_per_cell)
+            #print('new cell',end=',')
             if use_simul_annealing:
                 tol = 0.01
                 N = 1000
@@ -278,7 +287,7 @@ def perform_twinning(cells, max_lamellae_per_cell, use_simul_annealing, logger=N
                 points = [lam.center for lam in state]
                 widths = [lam.width for lam in state]
                 cell.lamellae = sa.save_lamellae(cell, points, widths)
-                print(cell.number_of_lamellae(),end=',')
+                #print(cell.number_of_lamellae(),end=',')
 
             else:
                 cell.lamellae = solver.grow(cell, MAX_ITERATION, max_lamellae_per_cell, max_feret, TOLERANCE, FIXED_LAMELLAR_NUMBER,
@@ -288,7 +297,6 @@ def perform_twinning(cells, max_lamellae_per_cell, use_simul_annealing, logger=N
             cell.lamellae = []
 
     return cells
-
 
 def deform_tessellation(macroscopic_strain, orientation_sample_path, max_lamellae_per_cell, min_distance_from_endpoints,
                         min_distance_among_lamellae, min_lamella_width, max_lamella_width, growth_rates,tessellation_path, inner_cells_path, target_path,param_path,kappa,us,vs,use_moving_average,strain,neighbor_matrix_path,use_simul_annealing, logger=None,):
@@ -311,6 +319,7 @@ def deform_tessellation(macroscopic_strain, orientation_sample_path, max_lamella
     """
 
     # Step 1: Import data from files
+
     generators, radii, inner_cells = import_tessellation(tessellation_path,inner_cells_path)
     orientations = import_orientation(orientation_sample_path)
     logger.info("Imported data from input files.")
@@ -319,13 +328,17 @@ def deform_tessellation(macroscopic_strain, orientation_sample_path, max_lamella
     lamellae_orientations, volume_fractions, normals, propensity, strain = compute_twinning_parameters(macroscopic_strain,
                                                                                                orientations,strain,
                                                                                                "./data", logger)
-
+    #print(f'volfrac:{np.where(np.array(volume_fractions)<0.)}')
+    #print(f'volfrac:{volume_fractions}')
+    #print(strain)
+    #print('======================')
     logger.info("Computed twinning parameters based on the input.")
 
     # Step 3: Generate Feret projection and volume function approximation
     a, b, volume_functions = generate_feret('./data/tessellation', './data/normals', len(generators))
     logger.info("Feret projection computed using CPP code.")
-
+    #print(inner_cells_path)
+    #print(inner_cells)
     # Step 4: Initialize cells in the tessellation
     cells = initialize_cells(generators, radii, a, b, volume_fractions, normals, propensity, volume_functions,
                              orientations, lamellae_orientations, inner_cells, min_distance_from_endpoints,
@@ -335,6 +348,9 @@ def deform_tessellation(macroscopic_strain, orientation_sample_path, max_lamella
     # Step 5: Perform twinning on cells
     logger.info("Performing lamellar growth model computations.")
     cells = perform_twinning(cells, max_lamellae_per_cell, use_simul_annealing, logger)
+    for cell in cells:
+        if cell.volume_fraction<0:
+            print(cell.volume_fraction)
 
     # Step 6: Prepare the cells for the Neper tool
     segments, small_cells = tools.prepare_for_neper(cells, logger)
@@ -389,6 +405,7 @@ def initialize_cells(generators, radii, a, b, volume_fractions, normals, propens
 
         # Mark inner cells
         if (i) in inner_cells:
+            #print(i+1)
             cell.is_inner = True
 
         cells.append(cell)

@@ -35,7 +35,6 @@ from core.crystal import lattice_vec, B19p_B2_lattice_correspondence, def_gradie
 from core.crystal import get_twinningdata, eu2mat
 import pickle
 
-
 def setup_logger(log_file=None, level=logging.INFO):
     """
     Function that sets up a logger to track all

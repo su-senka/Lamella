@@ -36,10 +36,10 @@ A grain twins if it's listed in `inner_cells` and its Schmid factor is above a t
 1. The number of lamellae is 1 plus a Poisson draw truncated at `max_lamellae_per_cell - 1`. The Poisson mean is `max_lamellae_per_cell * rate`, where the rate is the twin fraction over the largest twin fraction of all grains, or `2 * (1 - fraction)` if the fraction is above 0.5. It's drawn once per grain (`FIXED_LAMELLAR_NUMBER`).
 2. Centres are drawn one by one, uniformly, and rejected if too close to an earlier one (Matérn hard-core). If that keeps failing they're spaced evenly.
 3. All lamellae share one width w, and lamella j has half-width `growth_rates[j] * w`. w is picked from 100 values between the allowed minimum and maximum so that the total volume is closest to the target.
-4. Done if the volume is within 5% of the target. Otherwise start over from the centres, up to 100000 times.
+4. Done if the volume is within 5% of the target. Otherwise start over from the centres, up to 10000 times.
 5. After that the best attempt is used. If there wasn't any, the same is tried with one lamella, and if that fails too the grain gets none.
 
-The bound at the grain ends is `points[0] - a - xi / theta[0]` and `b - xi - points[-1] / theta[-1]`, so only one term is divided by the growth rate. Keep the first and last growth rate at 1, then it's the plain distance to the end.
+The bound at the grain ends ignores the growth rates, so it's only exact if the outer lamellae have rate 1.
 
 With `use_simul_annealing` the grain is handled by `core/sa.py` instead. It starts from 1 to 3 evenly spaced lamellae (always 3 at most, whatever the config says) and moves centres and widths at random until the volume is within 1% of the target. Each lamella has its own width there.
 

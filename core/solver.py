@@ -20,6 +20,7 @@ License:
     General Public License
 =========================================================
 """
+
 import logging
 import random
 import numpy as np
@@ -40,12 +41,13 @@ def truncated_poisson(lambda_, max_value, size=1):
     Returns:
         np.ndarray: Array of samples from the truncated Poisson distribution.
     """
+    #print(f'volfrac:{lambda_}')
     if max_value < 1:
         raise ValueError("Maximum value must be an integer greater than or equal to 1.")
         
     if lambda_ <= 0:
         return np.array([0])
-    
+
     # Compute the un-normalized probabilities up to `max_value`
     probabilities = [poisson.pmf(k, lambda_) for k in range(max_value + 1)]
 
@@ -97,8 +99,10 @@ def poisson_strategy(cell, max_lamellae, max_feret):
         rate = cell.volume_fraction / max_feret
     elif cell.volume_fraction > 0.5:
         rate = 2 * (1 - cell.volume_fraction)
+    #print(f'rate:{rate}')
     res = truncated_poisson(C * rate, max_lamellae - 1, 1).item()
     res = res + 1
+    #print(res,end=',')
     return res
 
 
@@ -233,19 +237,34 @@ def grow(cell, max_attempts, max_lamellae, max_feret, solution_tolerance, fixed_
     """
     # Compute target volume of lamellae
     target_volume = cell.volume * cell.volume_fraction
+    #print(fixed_num_of_lamellae_points,end='')
 
     # Variables to track the best solution
     best_width = 0
     best_points = []
     best_vfs = float('inf')
 
-    # Select the number of lamellae per cell
-    m = generate_num_of_lamellae(cell, max_lamellae, max_feret, poisson_strategy) if fixed_num_of_lamellae_points else None
 
+    #fixed_num_of_lamellae_points=True
+
+    #poisson_strategy=None
+
+    # Fixed number of lamellae if required
+    
+    m = generate_num_of_lamellae(cell, max_lamellae, max_feret, poisson_strategy) if fixed_num_of_lamellae_points else None
+    #m=random.randint(1, max_lamellae)
+    #print(max_lamellae,end='-')
+    #print(m,end=',')
+    #print('==========================')
+    #print('==========================')
+    max_attempts=10000
+    #print(max_attempts)
+    #solution_tolerance = 0.01
     for attempt in range(1, max_attempts + 1):
         # Generate a random number of lamellae if not fixed
         if not fixed_num_of_lamellae_points:
             m = generate_num_of_lamellae(cell, max_lamellae, max_feret, poisson_strategy)
+            #print(poisson_strategy)
         # Attempt to place lamellae centers
         points = place_lamellar_centers(cell, m, MAX_ATTEMPTS_TO_PLACE_POINTS)
         if not points:
@@ -253,10 +272,12 @@ def grow(cell, max_attempts, max_lamellae, max_feret, solution_tolerance, fixed_
 
         # Compute bounds for the width
         min_width = cell.min_lamellae_width
-        max_width = min(points[0] - cell.a - cell.min_distance_from_endpoints / cell.growth_rates[0],
-                        cell.b - cell.min_distance_from_endpoints - points[-1] / cell.growth_rates[-1], cell.max_lamellae_width)
+        max_width = min(points[0] - cell.a - cell.min_distance_from_endpoints,
+                        cell.b - cell.min_distance_from_endpoints - points[-1], cell.max_lamellae_width)
         max_width = _compute_max_width(points, cell.growth_rates, cell.min_distance_among_lamellae, max_width)
-
+        #print(f'target volume:{target_volume}')
+        #print(f'{(volume_of_lamellae(cell, points, [min_width] * len(points)))}<={target_volume}<={volume_of_lamellae(cell, points, [max_width] * len(points))}')
+        #print(m,end=',')
         # Check if valid width bounds exist
         if (volume_of_lamellae(cell, points, [min_width] * len(points)) <= target_volume <=
                 volume_of_lamellae(cell, points, [max_width] * len(points))):
@@ -272,18 +293,27 @@ def grow(cell, max_attempts, max_lamellae, max_feret, solution_tolerance, fixed_
 
             # Stop early if within tolerance
             if vfs_closest <= solution_tolerance * target_volume:
+                #print(f'Lam m={m}||',end='||')
+                #print('==========================')
+                #print(m)
+                #print('==========================')
+                #print(vfs_closest,end=',')
+                #print(_generate_lamellae(cell, points, optimal_width),end='||')
                 return _generate_lamellae(cell, points, optimal_width)
 
     # Save the best solution if no exact match was found
+    logger.warning("Maximum number of attempts reached.")
+    #print(f'Number of lamella {m}')
     if best_points:
-        logger.warning("Best solution under given constraints.")
+        #print("Maximum number of attempts reached.",end='')
         return _generate_lamellae(cell, best_points, best_width)
     else:
-        # If no solution found we fix number of lamella to 1
+        #if no solution found we fix number of lamella to 1
+        #print('Number of lamella forced to 1')
         for attempt in range(1, max_attempts + 1):
             # Generate a random number of lamellae if not fixed
             m=1
-
+                #print(poisson_strategy)
             # Attempt to place lamellae centers
             points = place_lamellar_centers(cell, m, MAX_ATTEMPTS_TO_PLACE_POINTS)
             if not points:
@@ -291,11 +321,12 @@ def grow(cell, max_attempts, max_lamellae, max_feret, solution_tolerance, fixed_
     
             # Compute bounds for the width
             min_width = cell.min_lamellae_width
-            max_width = min(points[0] - cell.a - cell.min_distance_from_endpoints / cell.growth_rates[0],
-                            cell.b - cell.min_distance_from_endpoints - points[-1] / cell.growth_rates[-1],
-                            cell.max_lamellae_width)
+            max_width = min(points[0] - cell.a - cell.min_distance_from_endpoints,
+                            cell.b - cell.min_distance_from_endpoints - points[-1], cell.max_lamellae_width)
             max_width = _compute_max_width(points, cell.growth_rates, cell.min_distance_among_lamellae, max_width)
-
+            #print(f'target volume:{target_volume}')
+            #print(f'{(volume_of_lamellae(cell, points, [min_width] * len(points)))}<={target_volume}<={volume_of_lamellae(cell, points, [max_width] * len(points))}')
+            #print(m,end=',')
             # Check if valid width bounds exist
             if (volume_of_lamellae(cell, points, [min_width] * len(points)) <= target_volume <=
                     volume_of_lamellae(cell, points, [max_width] * len(points))):
@@ -311,8 +342,17 @@ def grow(cell, max_attempts, max_lamellae, max_feret, solution_tolerance, fixed_
     
                 # Stop early if within tolerance
                 if vfs_closest <= solution_tolerance * target_volume:
-                    logger.warning("Fallback to one lamella.")
+                    #print(f'Lam m={m}||',end='||')
+                    #print('==========================')
+                    #print(m)
+                    #print('==========================')
+                    #print(vfs_closest,end=',')
+                    #print(_generate_lamellae(cell, points, optimal_width),end='||')
                     return _generate_lamellae(cell, points, optimal_width)
+        #if not best_points:
+        #    print(f"No lam,m={m}",end='||')
+        #    print(f'{(volume_of_lamellae(cell, points, [min_width] * len(points)))}<={target_volume}<={volume_of_lamellae(cell, points, [max_width] * len(points))}')
+        
         return []
 
 

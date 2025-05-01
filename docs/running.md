@@ -15,19 +15,39 @@ Keep `-ffp-contract=off`. With fused multiply-adds (the default of Clang on ARM)
 
 ## Run
 
-From the repository root:
+From the repository root, because paths like `./data` and `./cpp/Feret` are relative. `data/` has to exist:
 
 ```sh
-python main.py --config model/config.json
+mkdir -p data
 ```
 
-`--assess` also compares the lamella volumes with the ones Neper made and saves a histogram to `data/dev.png`. Without `--config` it uses `model/config.json`.
+```python
+import logging
+from core import tools
+from core.runner import deform_tessellation
 
-`main.py` logs errors only, to the console and `simulation.log`.
+logging.basicConfig(level=logging.INFO)
+cells, segments = deform_tessellation(
+    macroscopic_strain=0.05,
+    orientation_sample_path="params/ori_kappa_0_u_[0.0_0.0_1.0]_v_[1.0_1.0_1.0]_001.ori",
+    tessellation_path="params/tessellation",
+    inner_cells_path="params/inner_cells",
+    max_lamellae_per_cell=3,
+    min_distance_from_endpoints=0.05,
+    min_distance_among_lamellae=0.05,
+    min_lamella_width=0.05,
+    max_lamella_width=0.5,
+    growth_rates=[1.0, 1.2, 1.2, 1.0, 1.0],
+    strain="StrainSymGLTwin",
+    use_simul_annealing=False,
+    target_path=None, param_path=None, neighbor_matrix_path=None,
+    kappa=None, us=None, vs=None, use_moving_average=None,
+    logger=logging.getLogger("lamella"),
+)
+tools.save_simulation_results(cells, "data/results.json")
+```
 
-`params/ori` is the orientation sample of the default config (no texture, moving average over neighbours).
-
-## Config
+## Parameters
 
 | Field | Meaning |
 |---|---|
@@ -44,6 +64,15 @@ python main.py --config model/config.json
 
 `target_path`, `param_path`, `neighbor_matrix_path`, `kappa`, `us`, `vs` and `use_moving_average` are required but not used. They describe how the orientation file was made.
 
+`strain` picks the strain tensor stored with each grain in `results.json`. It doesn't affect the placement. `logger` is required.
+
+## Input files
+
+`params/` has one tessellation with 807 grains, 423 of them inner, and orientation samples for it:
+
+- `ori_kappa_<k>_..._<001-010>.ori`: ten samples for each texture strength k = 0, 10, 20, 30, made with `utils/osamp.py`. The one without a number is an extra sample.
+- `*_movavg.ori`: averaged over neighbouring grains with the neighbour matrix `M`. All `kappa_0` ones are the same file, and so is `test.ori`.
+
 ## Output
 
 Everything goes to `data/`, and `small.tess` and `2scale.tess` are copied to `result/`. An old `result/` is deleted first.
@@ -59,8 +88,10 @@ Everything goes to `data/`, and `small.tess` and `2scale.tess` are copied to `re
 
 ## Known problems
 
-- Neper errors are only logged, and `main.py` hides them. The repository has a `data/2scale.tess` from an earlier run, and if the second Neper pass fails that old file is copied to `result/` and used by `--assess`. Delete it before a run.
+- Neper errors are only logged, and a `2scale.tess` left in `data/` from an earlier run is copied to `result/` again. Empty `data/` before a run.
 - The second Neper pass can crash if a grain has a very thin layer. Layers under 0.001 are left out of `lam_wid` but still get a line in `cell<i>`.
 - Neper runs with `-regularization 1`, which changes the layers a bit. Volumes in `2scale.tess` differ from the placed ones.
 - Euler angles are written in radians but Neper reads degrees, so don't use the orientations in the `.tess` files.
 - `Feret` writes 101 values per grain and the code reads the first 100, so the grain volume is taken just short of the last cut.
+- `solver.grow` always uses 10000 attempts, whatever is passed in.
+- `utils/osamp.py` calls `np.random.seed(42)` on import.
