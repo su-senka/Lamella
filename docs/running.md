@@ -23,10 +23,11 @@ mkdir -p data
 
 ```python
 import logging
-from core import tools
+from core import rng, tools
 from core.runner import deform_tessellation
 
 logging.basicConfig(level=logging.INFO)
+rng.init(42)
 cells, segments = deform_tessellation(
     macroscopic_strain=0.05,
     orientation_sample_path="params/ori_kappa_0_u_[0.0_0.0_1.0]_v_[1.0_1.0_1.0]_001.ori",
@@ -89,7 +90,7 @@ Everything goes to `data/`, and `small.tess` and `2scale.tess` are copied to `re
 ## Known problems
 
 - Neper errors are only logged, and a `2scale.tess` left in `data/` from an earlier run is copied to `result/` again. Empty `data/` before a run.
-- The second Neper pass can crash if a grain has a very thin layer. Layers under 0.001 are left out of `lam_wid` but still get a line in `cell<i>`.
+- The second Neper pass can crash if a grain has a very thin layer. Layers under 0.001 are left out of `lam_wid` but still get a line in `cell<i>`. The example above with seed 42 is such a case, `results.json` is still written.
 - Neper runs with `-regularization 1`, which changes the layers a bit. Volumes in `2scale.tess` differ from the placed ones.
 - Euler angles are written in radians but Neper reads degrees, so don't use the orientations in the `.tess` files.
 - `Feret` writes 101 values per grain and the code reads the first 100, so the grain volume is taken just short of the last cut.

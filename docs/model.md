@@ -43,7 +43,7 @@ The bound at the grain ends ignores the growth rates, so it's only exact if the 
 
 With `use_simul_annealing` the grain is handled by `core/sa.py` instead. It starts from 1 to 3 evenly spaced lamellae (always 3 at most, whatever the config says) and moves centres and widths at random until the volume is within 1% of the target. Each lamella has its own width there.
 
-Draws come from the global `random` and `np.random`, there is no seed.
+All draws come from `core/rng.py`, see [rng.md](rng.md).
 
 ## Neper export
 

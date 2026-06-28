@@ -1,11 +1,10 @@
 from typing import List
 import math
 from . import classes
-import random
 from . import solver
+from . import rng as _rng
 import numpy as np
 from .classes import Lamella
-from .solver import poisson_strategy
 
 
 class Lam:
@@ -58,7 +57,7 @@ def simulated_annealing(cell: classes.Cell, tol, N: int, M: int, D: int, L: int,
             E_new = energy(s_new, cell)
 
             # Compute a sample from uniform distribution
-            u = random.uniform(0, 1)
+            u = _rng.next_double()
 
             # Compute acceptance probability
             if acceptance_probability(E_current, E_new, T) >= u:
@@ -73,8 +72,8 @@ def simulated_annealing(cell: classes.Cell, tol, N: int, M: int, D: int, L: int,
 
 
 def initialize_state(cell):
-    # Generate the number of lamellae
-    m = solver.generate_num_of_lamellae(cell, 3, poisson_strategy)
+    # Generate the number of lamellae — mirrors C# rng.Next(1, 4) (inclusive [1,3]).
+    m = _rng.next_int(1, 3)
     #print(m)
 
     # Basic parameters of a cell
@@ -110,8 +109,8 @@ def neighbor(state, D, L, cell, max_attempts=100):
     for _ in range(max_attempts):
         new_state = []
         for lam in state:
-            new_center = lam.center + random.uniform(-D, D)
-            new_width = lam.width + random.uniform(-L, L)
+            new_center = lam.center + _rng.uniform(-D, D)
+            new_width = lam.width + _rng.uniform(-L, L)
             new_state.append(Lam(new_center, new_width))
         # Check if the new state is valid (ALS)
         if is_ALS(new_state, cell):

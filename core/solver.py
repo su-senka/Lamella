@@ -21,12 +21,12 @@ License:
 =========================================================
 """
 
-import logging
-import random
+
 import numpy as np
 from core.classes import Cell, Lamella
 from scipy.stats import poisson
 from core.const import MAX_ATTEMPTS_TO_PLACE_POINTS, TARGET_VOLUME_PARTITION
+from core import rng as _rng
 
 
 def truncated_poisson(lambda_, max_value, size=1):
@@ -46,20 +46,20 @@ def truncated_poisson(lambda_, max_value, size=1):
         raise ValueError("Maximum value must be an integer greater than or equal to 1.")
         
     if lambda_ <= 0:
-        return np.array([0])
+        return 0
 
-    # Compute the un-normalized probabilities up to `max_value`
+    # Compute un-normalized probabilities (mirrors C# TruncatedPoisson exactly).
     probabilities = [poisson.pmf(k, lambda_) for k in range(max_value + 1)]
+    total = sum(probabilities)
 
-    # Normalize probabilities to sum to 1
-    probabilities = np.array(probabilities)
-    probabilities /= probabilities.sum()
-
-    # Generate samples using the normalized probabilities
-    values = np.arange(max_value + 1)
-    samples = np.random.choice(values, size=size, p=probabilities)
-
-    return samples
+    # Inverse-CDF sampling with a single draw — identical to C# implementation.
+    u = _rng.next_double() * total
+    cumulative = 0.0
+    for k, p in enumerate(probabilities):
+        cumulative += p
+        if u < cumulative:
+            return k
+    return max_value
 
 
 def generate_num_of_lamellae(cell, max_lamellae, max_feret, strategy=None):
@@ -78,7 +78,7 @@ def generate_num_of_lamellae(cell, max_lamellae, max_feret, strategy=None):
     """
     if strategy:
         return strategy(cell, max_lamellae, max_feret)
-    return random.randint(1, max_lamellae)
+    return _rng.next_int(1, max_lamellae)
 
 
 def poisson_strategy(cell, max_lamellae, max_feret):
@@ -100,8 +100,7 @@ def poisson_strategy(cell, max_lamellae, max_feret):
     elif cell.volume_fraction > 0.5:
         rate = 2 * (1 - cell.volume_fraction)
     #print(f'rate:{rate}')
-    res = truncated_poisson(C * rate, max_lamellae - 1, 1).item()
-    res = res + 1
+    res = truncated_poisson(C * rate, max_lamellae - 1) + 1
     #print(res,end=',')
     return res
 
@@ -200,8 +199,8 @@ def place_lamellar_centers(cell, m, max_attempts):
     # Attempt to place points using Matern hard-core process
     points = []
     for attempt in range(max_attempts):
-        new_point = random.uniform(cell.a + cell.min_distance_from_endpoints + cell.min_lamellae_width,
-                                   cell.b - cell.min_distance_from_endpoints - cell.min_lamellae_width)
+        new_point = _rng.uniform(cell.a + cell.min_distance_from_endpoints + cell.min_lamellae_width,
+                                 cell.b - cell.min_distance_from_endpoints - cell.min_lamellae_width)
 
         # Validate the new point against existing points
         if all(abs(new_point - existing) > (cell.min_distance_among_lamellae + 2 * cell.min_lamellae_width)
