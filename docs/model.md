@@ -21,7 +21,7 @@ The lattice parameters are in `tools.initialize_lattice_parameters`, not taken f
 
 ## Feret interval and volume function
 
-Lamellae are layers perpendicular to the twin plane normal, so placing them is a 1D problem. `Feret` projects each grain on its normal, relative to the generator, which gives an interval [a, b]. The volume function is the grain volume below 100 evenly spaced cuts along it. The volume of a lamella is then a difference of two interpolated values.
+Lamellae are layers perpendicular to the twin plane normal, so placing them is a 1D problem. `Feret` projects each grain on its normal, relative to the generator, which gives an interval [a, b]. The volume function is the grain volume below 101 evenly spaced cuts along it, from a to b. The volume of a lamella is then a difference of two interpolated values.
 
 All distances and widths in the config are fractions of b - a.
 
