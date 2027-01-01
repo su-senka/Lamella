@@ -39,7 +39,7 @@ A grain twins if it's listed in `inner_cells` and its Schmid factor is above a t
 4. Done if the volume is within 5% of the target. Otherwise start over from the centres, up to 10000 times.
 5. After that the best attempt is used. If there wasn't any, the same is tried with one lamella, and if that fails too the grain gets none.
 
-The bound at the grain ends ignores the growth rates, so it's only exact if the outer lamellae have rate 1.
+The bound at the grain ends and the check that the target volume is reachable both use the growth rates, so the outer lamellae stay `min_distance_from_endpoints` from the ends for any rates.
 
 With `use_simul_annealing` the grain is handled by `core/sa.py` instead. It starts from 1 to 3 evenly spaced lamellae (always 3 at most, whatever the config says) and moves centres and widths at random until the volume is within 1% of the target. Each lamella has its own width there.
 
