@@ -8,6 +8,7 @@ Lamella wasn't in version control while it was being written. Each commit is a c
 | 27 Apr 2025 | The version attached to the master's thesis. Runs from `main.py` and a config file, places lamellae with a hard-core process, annealing is optional. |
 | May 2025 | Lamella 2.2. No `main.py`, fewer placement attempts, different bound on the lamella width, more orientation samples, `utils/` added. The day is unknown, the commit uses the 1st. |
 | 28 Jun 2026 | All random draws go through `core/rng.py`, so runs can be seeded and compared with [Tessa](https://github.com/su-senka/Tessa), the C# rewrite. |
+| Jan 2027 | Three fixes from a comparison with the paper: the twinning threshold takes V_min and V_max over the inner grains, the width bound at the grain ends and the reachable-volume check use the growth rates, and all 101 values of the volume function are read. |
 
 Not as in the original copies:
 

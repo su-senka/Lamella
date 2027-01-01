@@ -1,7 +1,7 @@
 # const.py
 
 # General constants
-FERET_PARTITION_NUMBER = 100
+FERET_PARTITION_NUMBER = 101  # Feret.cpp writes N + 1 = 101 values per cell
 MAX_ITERATION = 10000
 TOLERANCE = 0.05
 MAX_ATTEMPTS_TO_PLACE_POINTS = 10000

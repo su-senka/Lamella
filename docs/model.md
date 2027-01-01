@@ -21,13 +21,13 @@ The lattice parameters are in `tools.initialize_lattice_parameters`, not taken f
 
 ## Feret interval and volume function
 
-Lamellae are layers perpendicular to the twin plane normal, so placing them is a 1D problem. `Feret` projects each grain on its normal, relative to the generator, which gives an interval [a, b]. The volume function is the grain volume below 100 evenly spaced cuts along it. The volume of a lamella is then a difference of two interpolated values.
+Lamellae are layers perpendicular to the twin plane normal, so placing them is a 1D problem. `Feret` projects each grain on its normal, relative to the generator, which gives an interval [a, b]. The volume function is the grain volume below 101 evenly spaced cuts along it, from a to b. The volume of a lamella is then a difference of two interpolated values.
 
 All distances and widths in the config are fractions of b - a.
 
 ## Which grains twin
 
-A grain twins if it's listed in `inner_cells` and its Schmid factor is above a threshold that depends on its volume V. The threshold goes from 0.4 for the smallest grain to 0.2 for the largest, interpolated with the Hall-Petch function `(6V/pi)^(-1/6)`.
+A grain twins if it's listed in `inner_cells` and its Schmid factor is above a threshold that depends on its volume V. The threshold goes from 0.4 for the smallest inner grain to 0.2 for the largest inner grain, interpolated with the Hall-Petch function `(6V/pi)^(-1/6)`. Boundary grains outside that volume range get 0.4 or 0.2.
 
 ## Placing lamellae
 
@@ -39,7 +39,7 @@ A grain twins if it's listed in `inner_cells` and its Schmid factor is above a t
 4. Done if the volume is within 5% of the target. Otherwise start over from the centres, up to 10000 times.
 5. After that the best attempt is used. If there wasn't any, the same is tried with one lamella, and if that fails too the grain gets none.
 
-The bound at the grain ends ignores the growth rates, so it's only exact if the outer lamellae have rate 1.
+The bound at the grain ends and the check that the target volume is reachable both use the growth rates, so the outer lamellae stay `min_distance_from_endpoints` from the ends for any rates.
 
 With `use_simul_annealing` the grain is handled by `core/sa.py` instead. It starts from 1 to 3 evenly spaced lamellae (always 3 at most, whatever the config says) and moves centres and widths at random until the volume is within 1% of the target. Each lamella has its own width there.
 

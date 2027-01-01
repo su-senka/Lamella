@@ -271,15 +271,14 @@ def grow(cell, max_attempts, max_lamellae, max_feret, solution_tolerance, fixed_
 
         # Compute bounds for the width
         min_width = cell.min_lamellae_width
-        max_width = min(points[0] - cell.a - cell.min_distance_from_endpoints,
-                        cell.b - cell.min_distance_from_endpoints - points[-1], cell.max_lamellae_width)
+        max_width = min(_end_width_bound(cell, points), cell.max_lamellae_width)
         max_width = _compute_max_width(points, cell.growth_rates, cell.min_distance_among_lamellae, max_width)
         #print(f'target volume:{target_volume}')
         #print(f'{(volume_of_lamellae(cell, points, [min_width] * len(points)))}<={target_volume}<={volume_of_lamellae(cell, points, [max_width] * len(points))}')
         #print(m,end=',')
         # Check if valid width bounds exist
-        if (volume_of_lamellae(cell, points, [min_width] * len(points)) <= target_volume <=
-                volume_of_lamellae(cell, points, [max_width] * len(points))):
+        if (volume_of_lamellae(cell, points, _scaled_widths(cell, points, min_width)) <= target_volume <=
+                volume_of_lamellae(cell, points, _scaled_widths(cell, points, max_width))):
 
             # Find the optimal width
             optimal_width, vfs_closest = _find_optimal_width(cell, points, min_width, max_width, target_volume)
@@ -320,15 +319,14 @@ def grow(cell, max_attempts, max_lamellae, max_feret, solution_tolerance, fixed_
     
             # Compute bounds for the width
             min_width = cell.min_lamellae_width
-            max_width = min(points[0] - cell.a - cell.min_distance_from_endpoints,
-                            cell.b - cell.min_distance_from_endpoints - points[-1], cell.max_lamellae_width)
+            max_width = min(_end_width_bound(cell, points), cell.max_lamellae_width)
             max_width = _compute_max_width(points, cell.growth_rates, cell.min_distance_among_lamellae, max_width)
             #print(f'target volume:{target_volume}')
             #print(f'{(volume_of_lamellae(cell, points, [min_width] * len(points)))}<={target_volume}<={volume_of_lamellae(cell, points, [max_width] * len(points))}')
             #print(m,end=',')
             # Check if valid width bounds exist
-            if (volume_of_lamellae(cell, points, [min_width] * len(points)) <= target_volume <=
-                    volume_of_lamellae(cell, points, [max_width] * len(points))):
+            if (volume_of_lamellae(cell, points, _scaled_widths(cell, points, min_width)) <= target_volume <=
+                    volume_of_lamellae(cell, points, _scaled_widths(cell, points, max_width))):
     
                 # Find the optimal width
                 optimal_width, vfs_closest = _find_optimal_width(cell, points, min_width, max_width, target_volume)
@@ -378,6 +376,21 @@ def _compute_max_width(points, theta, gamma, initial_max_width):
         min_width = min(min_width, numerator / denominator)
 
     return min_width
+
+
+def _end_width_bound(cell, points):
+    """
+    Largest common width w that keeps the outer lamellae, of half-widths theta_1 * w and
+    theta_m * w, at least min_distance_from_endpoints from the ends of [a, b].
+    """
+    theta = cell.growth_rates
+    return min((points[0] - cell.a - cell.min_distance_from_endpoints) / theta[0],
+               (cell.b - cell.min_distance_from_endpoints - points[-1]) / theta[len(points) - 1])
+
+
+def _scaled_widths(cell, points, width):
+    """Half-widths theta_j * width of the lamellae at `points`."""
+    return [theta * width for theta in cell.growth_rates[:len(points)]]
 
 
 def _find_optimal_width(cell, points, min_width, max_width, target_volume):
