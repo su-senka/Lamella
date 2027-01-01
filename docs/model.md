@@ -27,7 +27,7 @@ All distances and widths in the config are fractions of b - a.
 
 ## Which grains twin
 
-A grain twins if it's listed in `inner_cells` and its Schmid factor is above a threshold that depends on its volume V. The threshold goes from 0.4 for the smallest inner grain to 0.2 for the largest inner grain, interpolated with the Hall-Petch function `(6V/pi)^(-1/6)`.
+A grain twins if it's listed in `inner_cells` and its Schmid factor is above a threshold that depends on its volume V. The threshold goes from 0.4 for the smallest inner grain to 0.2 for the largest inner grain, interpolated with the Hall-Petch function `(6V/pi)^(-1/6)`. Boundary grains outside that volume range get 0.4 or 0.2.
 
 ## Placing lamellae
 
