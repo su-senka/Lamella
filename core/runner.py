@@ -230,9 +230,11 @@ def twinning_threshold(cells, min_loc=0.4, max_loc=0.2):
     def f(x):
         return 1 / ((6 * x / math.pi) ** (1 / 6))
 
-    # Compute minimum and maximum volume in the tessellation
-    vmin = min(cell.volume for cell in cells)
-    vmax = max(cell.volume for cell in cells)
+    # Minimum and maximum volume over the inner cells, the ones that may twin
+    # (all cells if none is marked inner)
+    reference = [cell for cell in cells if cell.is_inner] or cells
+    vmin = min(cell.volume for cell in reference)
+    vmax = max(cell.volume for cell in reference)
 
     # Update twinning threshold for each cell
     for cell in cells:
